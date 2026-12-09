@@ -36,6 +36,7 @@ jobs:
       - name: Prepare voice and effects
         working-directory: work/nishir-dak-project/video/template
         run: |
+          mkdir -p public
           cp ../voice.mp3 public/voice.mp3
           python3 tools/make_rms.py public/voice.mp3 src/rms.json
           DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 public/voice.mp3)
