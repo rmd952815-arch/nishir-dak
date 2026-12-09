@@ -1,0 +1,54 @@
+name: Render story video
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -q nishir-dak-project.zip -d work
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Python packages
+        run: pip install numpy
+
+      - name: Node packages
+        working-directory: work/nishir-dak-project/video/template
+        run: npm install
+
+      - name: Prepare voice and effects
+        working-directory: work/nishir-dak-project/video/template
+        run: |
+          cp ../voice.mp3 public/voice.mp3
+          python3 tools/make_rms.py public/voice.mp3 src/rms.json
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 public/voice.mp3)
+          SECS=$(python3 -c "import math; print(math.ceil(float('$DUR')) + 5)")
+          node gen-sfx.mjs dramatic "$SECS"
+
+      - name: Render video
+        working-directory: work/nishir-dak-project/video/template
+        run: |
+          npx tsc --noEmit
+          npx remotion render StoryVideo out/video.mp4 --codec=h264
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: story-video
+          path: work/nishir-dak-project/video/template/out/video.mp4
